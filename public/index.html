@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบเช็กชื่อสมาชิก</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #111827; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    .muted { color: #6b7280; font-size: 0.9rem; }
+    input, button {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 0.95rem;
+    }
+    button {
+      background: #111827;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #e5e7eb; color: #111827; }
+    button.danger { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 0.85rem; }
+    button.edit { background: #2563eb; color: #fff; padding: 6px 10px; font-size: 0.85rem; }
+    button.add { background: #16a34a; color: #fff; padding: 6px 10px; font-size: 0.85rem; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.82rem; color: #6b7280; }
+    .stat-val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+    .stat-val.green { color: #16a34a; }
+    .stat-val.red { color: #dc2626; }
+    .stat-val.blue { color: #2563eb; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f9fafb; color: #374151; font-weight: 600; }
+    .list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta { font-size: 0.82rem; color: #6b7280; margin-top: 2px; }
+    .badge { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }
+    .hidden { display: none !important; }
+    .modal-bg.hidden { display: none !important; }
+    .error { color: #dc2626; font-size: 0.9rem; margin-top: 6px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      z-index: 100;
+    }
+    .modal { background: #fff; padding: 20px; border-radius: 14px; width: 100%; max-width: 360px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ส่วนหัว -->
+    <div class="card header">
+      <div>
+        <h1>● ระบบเช็กชื่อสมาชิก</h1>
+        <div class="muted" id="modeLabel">โหมดผู้ใช้ทั่วไป (ค้นหาเฉพาะรายชื่อที่เข้าแล้ว)</div>
+      </div>
+      <div>
+        <button id="openLoginBtn" class="secondary">Admin Login</button>
+        <button id="logoutBtn" class="secondary hidden">ออกจากโหมด Admin</button>
+      </div>
+    </div>
+
+    <!-- หน้า User: ค้นหาเฉพาะรายชื่อที่ถูก add แล้วเท่านั้น -->
+    <div id="userView" class="card">
+      <div class="header" style="margin-bottom: 10px;">
+        <h2>รายชื่อที่เข้าแล้ว (<span id="publicCount">0</span>)</h2>
+        <input id="publicSearch" placeholder="ค้นหาตามชื่อที่เข้าแล้ว..." />
+      </div>
+      <div id="publicList" class="list"></div>
+    </div>
+
+    <!-- หน้า Admin -->
+    <div id="adminView" class="hidden">
+      <!-- สรุปภาพรวม -->
+      <div class="card">
+        <h2>สรุปภาพรวม (Admin)</h2>
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">ทั้งหมด</div>
+            <div class="stat-val" id="sumTotal">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">เข้าแล้ว</div>
+            <div class="stat-val green" id="sumAdded">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">เหลือยังไม่ลง</div>
+            <div class="stat-val red" id="sumRemain">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">แต้มรวม (เข้าแล้ว)</div>
+            <div class="stat-val blue" id="sumAddedPoints">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">แต้มรวม (เหลือ)</div>
+            <div class="stat-val" id="sumRemainPoints">0</div>
+          </div>
+        </div>
+
+        <h2 style="font-size: 0.98rem; margin-top: 8px;">สรุปแยกตามเซิร์ฟเวอร์</h2>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>เซิร์ฟเวอร์</th>
+                <th>ทั้งหมด</th>
+                <th>เข้าแล้ว</th>
+                <th>เหลือ</th>
+                <th>แต้ม (เข้าแล้ว)</th>
+                <th>แต้ม (เหลือ)</th>
+              </tr>
+            </thead>
+            <tbody id="serverSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- เพิ่มรายชื่อเอง -->
+      <div class="card">
+        <h2>เพิ่มรายชื่อใหม่เอง (Admin)</h2>
+        <div class="row">
+          <input id="customNameInput" placeholder="ชื่อ" style="flex:2; min-width: 140px;" />
+          <input id="customServerInput" placeholder="เซิร์ฟเวอร์ (เช่น AS-021)" style="flex:1; min-width: 120px;" />
+          <input id="customPointsInput" type="number" placeholder="แต้ม" style="width: 130px;" />
+          <input id="customSenderInput" placeholder="ทีม/ผู้ส่ง (ถ้ามี)" style="flex:1; min-width: 120px;" />
+          <button id="addCustomBtn" class="add">เพิ่มเข้า List</button>
+        </div>
+      </div>
+
+      <!-- รายชื่อที่เข้าแล้ว -->
+      <div class="card">
+        <div class="header" style="margin-bottom: 10px;">
+          <h2>รายชื่อที่เข้าแล้ว (<span id="adminAddedCount">0</span>) — แก้ไข/ลบได้</h2>
+          <input id="adminAddedSearch" placeholder="ค้นหาคนที่เข้าแล้ว..." />
+        </div>
+        <div id="adminAddedList" class="list"></div>
+      </div>
+
+      <!-- รายชื่อที่ยังไม่ลง -->
+      <div class="card">
+        <div class="header" style="margin-bottom: 10px;">
+          <h2>รายชื่อทั้งหมดที่ยังไม่ลง (<span id="unaddedCount">0</span>)</h2>
+          <input id="adminSearch" placeholder="ค้นหาชื่อ/เซิร์ฟเวอร์/ทีม เพื่อกดเพิ่ม..." />
+        </div>
+        <div id="unaddedList" class="list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal สำหรับ Admin Login -->
+  <div id="loginModal" class="modal-bg hidden">
+    <div class="modal">
+      <h2>เข้าสู่ระบบ Admin</h2>
+      <p class="muted" style="margin-top:0;">กรอกรหัสผ่าน Admin เพื่อดูสรุปและจัดการรายชื่อ</p>
+      <input id="adminCodeInput" type="password" placeholder="รหัสผ่าน Admin" style="width:100%; margin-bottom:10px;" />
+      <div class="row">
+        <button id="submitLoginBtn" style="flex:1;">เข้าสู่ระบบ</button>
+        <button id="closeLoginBtn" class="secondary">ยกเลิก</button>
+      </div>
+      <div id="loginError" class="error hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    let adminCode = sessionStorage.getItem("adminCode") || "";
+    let publicAdded = [];
+    let adminAdded = [];
+    let adminUnadded = [];
+    let adminSummary = null;
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n || 0).toLocaleString("th-TH");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", String.fromCharCode(38) + "amp;")
+        .replaceAll("<", String.fromCharCode(38) + "lt;")
+        .replaceAll(">", String.fromCharCode(38) + "gt;")
+        .replaceAll('"', String.fromCharCode(38) + "quot;")
+        .replaceAll("'", String.fromCharCode(38) + "#39;");
+    }
+
+    async function loadPublicView() {
+      const res = await fetch("/api/public/added");
+      const data = await res.json();
+      publicAdded = data.added || [];
+      renderPublicList();
+    }
+
+    function renderPublicList() {
+      const q = $("publicSearch").value.trim().toLowerCase();
+      const filtered = publicAdded.filter((m) => (m.name || "").toLowerCase().includes(q));
+      $("publicCount").textContent = publicAdded.length;
+      const el = $("publicList");
+      if (!filtered.length) {
+        el.innerHTML = '<div class="muted">ไม่พบรายชื่อที่เข้าแล้ว</div>';
+        return;
+      }
+      el.innerHTML = filtered
+        .map((m) => (
+          '<div class="item">' +
+            '<div>' + escapeHtml(m.name) + '</div>' +
+            '<span class="badge">เข้าแล้ว</span>' +
+          '</div>'
+        ))
+        .join("");
+    }
+
+    async function loadAdminView() {
+      const res = await fetch("/api/admin/members", {
+        headers: { "x-access-code": adminCode },
+      });
+      if (!res.ok) {
+        logoutAdmin();
+        return;
+      }
+      const data = await res.json();
+      adminAdded = data.added || [];
+      adminUnadded = data.unadded || [];
+      adminSummary = data.summary || null;
+      renderAdminSummary();
+      renderAdminLists();
+    }
+
+    function renderAdminSummary() {
+      if (!adminSummary) return;
+      $("sumTotal").textContent = fmt(adminSummary.totalCount);
+      $("sumAdded").textContent = fmt(adminSummary.addedCount);
+      $("sumRemain").textContent = fmt(adminSummary.remainCount);
+      $("sumAddedPoints").textContent = fmt(adminSummary.addedPoints);
+      $("sumRemainPoints").textContent = fmt(adminSummary.remainPoints);
+
+      const rows = adminSummary.byServer || [];
+      $("serverSummaryBody").innerHTML = rows.length
+        ? rows.map((r) => (
+            '<tr>' +
+              '<td><strong>' + escapeHtml(r.server) + '</strong></td>' +
+              '<td>' + fmt(r.total) + '</td>' +
+              '<td style="color:#16a34a;font-weight:600;">' + fmt(r.added) + '</td>' +
+              '<td style="color:#dc2626;font-weight:600;">' + fmt(r.remain) + '</td>' +
+              '<td>' + fmt(r.addedPoints) + '</td>' +
+              '<td>' + fmt(r.remainPoints) + '</td>' +
+            '</tr>'
+          )).join("")
+        : '<tr><td colspan="6" class="muted">ยังไม่มีข้อมูลเซิร์ฟเวอร์</td></tr>';
+    }
+
+    function renderAdminLists() {
+      const qa = $("adminAddedSearch").value.trim().toLowerCase();
+      const filteredAdded = adminAdded.filter(
+        (m) =>
+          (m.name || "").toLowerCase().includes(qa) ||
+          (m.server || "").toLowerCase().includes(qa) ||
+          (m.sender || "").toLowerCase().includes(qa)
+      );
+      $("adminAddedCount").textContent = adminAdded.length;
+      const addedEl = $("adminAddedList");
+      if (!filteredAdded.length) {
+        addedEl.innerHTML = '<div class="muted">ยังไม่มีรายชื่อที่เข้าแล้ว</div>';
+      } else {
+        addedEl.innerHTML = filteredAdded.map((m, idx) => (
+          '<div class="item">' +
+            '<div>' +
+              '<div><strong>' + escapeHtml(m.name) + '</strong></div>' +
+              '<div class="meta">เซิร์ฟเวอร์: ' + escapeHtml(m.server || "ไม่ระบุ") +
+                ' | แต้ม: ' + fmt(m.points) +
+                (m.sender ? ' | ทีม: ' + escapeHtml(m.sender) : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="row">' +
+              '<button class="edit" data-action="edit" data-idx="' + idx + '">แก้ไข</button>' +
+              '<button class="danger" data-action="delete" data-idx="' + idx + '">ลบ</button>' +
+            '</div>' +
+          '</div>'
+        )).join("");
+
+        addedEl.querySelectorAll("button").forEach((btn) => {
+          const m = filteredAdded[Number(btn.dataset.idx)];
+          if (btn.dataset.action === "edit") {
+            btn.addEventListener("click", () => editMember(m));
+          } else {
+            btn.addEventListener("click", () => deleteMember(m.name));
+          }
+        });
+      }
+
+      const q = $("adminSearch").value.trim().toLowerCase();
+      const filteredUnadded = adminUnadded.filter(
+        (m) =>
+          (m.name || "").toLowerCase().includes(q) ||
+          (m.server || "").toLowerCase().includes(q) ||
+          (m.sender || "").toLowerCase().includes(q)
+      );
+      $("unaddedCount").textContent = adminUnadded.length;
+      const unaddedEl = $("unaddedList");
+      if (!filteredUnadded.length) {
+        unaddedEl.innerHTML = '<div class="muted">ไม่พบรายชื่อที่ยังไม่ลง</div>';
+      } else {
+        const sliced = filteredUnadded.slice(0, 100);
+        unaddedEl.innerHTML = sliced.map((m, idx) => (
+          '<div class="item">' +
+            '<div>' +
+              '<div>' + escapeHtml(m.name) + '</div>' +
+              '<div class="meta">เซิร์ฟเวอร์: ' + escapeHtml(m.server || "ไม่ระบุ") +
+                ' | แต้ม: ' + fmt(m.points) +
+                (m.sender ? ' | ทีม: ' + escapeHtml(m.sender) : '') +
+              '</div>' +
+            '</div>' +
+            '<button class="add" data-idx="' + idx + '">เพิ่ม</button>' +
+          '</div>'
+        )).join("");
+
+        unaddedEl.querySelectorAll("button.add").forEach((btn) => {
+          const m = sliced[Number(btn.dataset.idx)];
+          btn.addEventListener("click", () => addMember(m.name, m.server, m.points, m.sender));
+        });
+      }
+    }
+
+    async function addMember(name, server, points, sender) {
+    const res = await fetch("/api/admin/added", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-access-code": adminCode },
+      body: JSON.stringify({ name, server, points, sender }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error || "เพิ่มรายชื่อไม่สำเร็จ");
+      return;
+  }
+  await loadAdminView();
+    }
+
+    async function editMember(m) {
+      const newName = prompt("แก้ไขชื่อ:", m.name);
+      if (newName === null || !newName.trim()) return;
+      const newServer = prompt("แก้ไขเซิร์ฟเวอร์:", m.server || "ไม่ระบุ");
+      if (newServer === null) return;
+      const newPoints = prompt("แก้ไขแต้ม:", String(m.points ?? 0));
+      if (newPoints === null) return;
+      const newSender = prompt("แก้ไขทีม/ผู้ส่ง:", m.sender || "");
+      if (newSender === null) return;
+
+      await fetch("/api/admin/added", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "x-access-code": adminCode },
+        body: JSON.stringify({
+          oldName: m.name,
+          newName: newName.trim(),
+          server: newServer.trim() || "ไม่ระบุ",
+          points: Number(String(newPoints).replace(/,/g, "")) || 0,
+          sender: newSender.trim(),
+        }),
+      });
+      await loadAdminView();
+    }
+
+    async function deleteMember(name) {
+      if (!confirm('ต้องการลบ "' + name + '" ออกจากรายชื่อที่เข้าแล้ว?')) return;
+      await fetch("/api/admin/added", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", "x-access-code": adminCode },
+        body: JSON.stringify({ name }),
+      });
+      await loadAdminView();
+    }
+
+    function setAdminUI(isAdmin) {
+      $("userView").classList.toggle("hidden", isAdmin);
+      $("adminView").classList.toggle("hidden", !isAdmin);
+      $("openLoginBtn").classList.toggle("hidden", isAdmin);
+      $("logoutBtn").classList.toggle("hidden", !isAdmin);
+      $("modeLabel").textContent = isAdmin
+        ? "โหมด Admin (ดูสรุป และเพิ่ม/แก้ไข/ลบได้ทั้งหมด)"
+        : "โหมดผู้ใช้ทั่วไป (ค้นหาเฉพาะรายชื่อที่เข้าแล้ว)";
+    }
+
+    function logoutAdmin() {
+      adminCode = "";
+      sessionStorage.removeItem("adminCode");
+      setAdminUI(false);
+      loadPublicView();
+    }
+
+    // Event Listeners
+    $("publicSearch").addEventListener("input", renderPublicList);
+    $("adminSearch").addEventListener("input", renderAdminLists);
+    $("adminAddedSearch").addEventListener("input", renderAdminLists);
+
+    $("openLoginBtn").addEventListener("click", () => {
+      $("loginError").classList.add("hidden");
+      $("adminCodeInput").value = "";
+      $("loginModal").classList.remove("hidden");
+      $("adminCodeInput").focus();
+    });
+    $("closeLoginBtn").addEventListener("click", () => $("loginModal").classList.add("hidden"));
+    $("logoutBtn").addEventListener("click", logoutAdmin);
+
+    $("adminCodeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("submitLoginBtn").click();
+    });
+
+    $("submitLoginBtn").addEventListener("click", async () => {
+      const code = $("adminCodeInput").value.trim();
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (!res.ok) {
+        $("loginError").textContent = "รหัสผ่านไม่ถูกต้อง";
+        $("loginError").classList.remove("hidden");
+        return;
+      }
+      adminCode = code;
+      sessionStorage.setItem("adminCode", code);
+      $("loginModal").classList.add("hidden");
+      setAdminUI(true);
+      await loadAdminView();
+    });
+
+    $("addCustomBtn").addEventListener("click", async () => {
+      const name = $("customNameInput").value.trim();
+      if (!name) return;
+      const server = $("customServerInput").value.trim() || "ไม่ระบุ";
+      const points = Number($("customPointsInput").value) || 0;
+      const sender = $("customSenderInput").value.trim();
+      await addMember(name, server, points, sender);
+      $("customNameInput").value = "";
+      $("customServerInput").value = "";
+      $("customPointsInput").value = "";
+      $("customSenderInput").value = "";
+    });
+
+    if (adminCode) {
+      setAdminUI(true);
+      loadAdminView();
+    } else {
+      setAdminUI(false);
+      loadPublicView();
+    }
+  </script>
+</body>
+</html>
