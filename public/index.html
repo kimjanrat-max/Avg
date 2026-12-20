@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ระบบเช็กชื่อสมาชิก</title>
+  <title>Member Check-In System</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #111827; padding: 20px; }
@@ -84,66 +84,66 @@
 </head>
 <body>
   <div class="container">
-    <!-- ส่วนหัว -->
+    <!-- Header -->
     <div class="card header">
       <div>
-        <h1>● ระบบเช็กชื่อสมาชิก</h1>
-        <div class="muted" id="modeLabel">โหมดผู้ใช้ทั่วไป (ค้นหาเฉพาะรายชื่อที่เข้าแล้ว)</div>
+        <h1>● Member Check-In System</h1>
+        <div class="muted" id="modeLabel">Public mode (search checked-in members only)</div>
       </div>
       <div>
         <button id="openLoginBtn" class="secondary">Admin Login</button>
-        <button id="logoutBtn" class="secondary hidden">ออกจากโหมด Admin</button>
+        <button id="logoutBtn" class="secondary hidden">Exit Admin Mode</button>
       </div>
     </div>
 
-    <!-- หน้า User: ค้นหาเฉพาะรายชื่อที่ถูก add แล้วเท่านั้น -->
+    <!-- User View: Search checked-in members only -->
     <div id="userView" class="card">
       <div class="header" style="margin-bottom: 10px;">
-        <h2>รายชื่อที่เข้าแล้ว (<span id="publicCount">0</span>)</h2>
-        <input id="publicSearch" placeholder="ค้นหาตามชื่อที่เข้าแล้ว..." />
+        <h2>Checked-In Members (<span id="publicCount">0</span>)</h2>
+        <input id="publicSearch" placeholder="Search checked-in names..." />
       </div>
       <div id="publicList" class="list"></div>
     </div>
 
-    <!-- หน้า Admin -->
+    <!-- Admin View -->
     <div id="adminView" class="hidden">
-      <!-- สรุปภาพรวม -->
+      <!-- Overview Summary -->
       <div class="card">
-        <h2>สรุปภาพรวม (Admin)</h2>
+        <h2>Overview Summary (Admin)</h2>
         <div class="stats">
           <div class="stat-box">
-            <div class="stat-label">ทั้งหมด</div>
+            <div class="stat-label">Total</div>
             <div class="stat-val" id="sumTotal">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">เข้าแล้ว</div>
+            <div class="stat-label">Checked In</div>
             <div class="stat-val green" id="sumAdded">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">เหลือยังไม่ลง</div>
+            <div class="stat-label">Remaining</div>
             <div class="stat-val red" id="sumRemain">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">แต้มรวม (เข้าแล้ว)</div>
+            <div class="stat-label">Total Points (Checked In)</div>
             <div class="stat-val blue" id="sumAddedPoints">0</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">แต้มรวม (เหลือ)</div>
+            <div class="stat-label">Total Points (Remaining)</div>
             <div class="stat-val" id="sumRemainPoints">0</div>
           </div>
         </div>
 
-        <h2 style="font-size: 0.98rem; margin-top: 8px;">สรุปแยกตามเซิร์ฟเวอร์</h2>
+        <h2 style="font-size: 0.98rem; margin-top: 8px;">Summary by Server</h2>
         <div style="overflow-x: auto;">
           <table>
             <thead>
               <tr>
-                <th>เซิร์ฟเวอร์</th>
-                <th>ทั้งหมด</th>
-                <th>เข้าแล้ว</th>
-                <th>เหลือ</th>
-                <th>แต้ม (เข้าแล้ว)</th>
-                <th>แต้ม (เหลือ)</th>
+                <th>Server</th>
+                <th>Total</th>
+                <th>Checked In</th>
+                <th>Remaining</th>
+                <th>Points (Checked In)</th>
+                <th>Points (Remaining)</th>
               </tr>
             </thead>
             <tbody id="serverSummaryBody"></tbody>
@@ -151,47 +151,47 @@
         </div>
       </div>
 
-      <!-- เพิ่มรายชื่อเอง -->
+      <!-- Add Custom Member -->
       <div class="card">
-        <h2>เพิ่มรายชื่อใหม่เอง (Admin)</h2>
+        <h2>Add Custom Member (Admin)</h2>
         <div class="row">
-          <input id="customNameInput" placeholder="ชื่อ" style="flex:2; min-width: 140px;" />
-          <input id="customServerInput" placeholder="เซิร์ฟเวอร์ (เช่น AS-021)" style="flex:1; min-width: 120px;" />
-          <input id="customPointsInput" type="number" placeholder="แต้ม" style="width: 130px;" />
-          <input id="customSenderInput" placeholder="ทีม/ผู้ส่ง (ถ้ามี)" style="flex:1; min-width: 120px;" />
-          <button id="addCustomBtn" class="add">เพิ่มเข้า List</button>
+          <input id="customNameInput" placeholder="Name" style="flex:2; min-width: 140px;" />
+          <input id="customServerInput" placeholder="Server (e.g. AS-021)" style="flex:1; min-width: 120px;" />
+          <input id="customPointsInput" type="number" placeholder="Points" style="width: 130px;" />
+          <input id="customSenderInput" placeholder="Team / Sender (optional)" style="flex:1; min-width: 120px;" />
+          <button id="addCustomBtn" class="add">Add to List</button>
         </div>
       </div>
 
-      <!-- รายชื่อที่เข้าแล้ว -->
+      <!-- Checked-In Members -->
       <div class="card">
         <div class="header" style="margin-bottom: 10px;">
-          <h2>รายชื่อที่เข้าแล้ว (<span id="adminAddedCount">0</span>) — แก้ไข/ลบได้</h2>
-          <input id="adminAddedSearch" placeholder="ค้นหาคนที่เข้าแล้ว..." />
+          <h2>Checked-In Members (<span id="adminAddedCount">0</span>) — Edit / Delete</h2>
+          <input id="adminAddedSearch" placeholder="Search checked-in members..." />
         </div>
         <div id="adminAddedList" class="list"></div>
       </div>
 
-      <!-- รายชื่อที่ยังไม่ลง -->
+      <!-- Remaining Members -->
       <div class="card">
         <div class="header" style="margin-bottom: 10px;">
-          <h2>รายชื่อทั้งหมดที่ยังไม่ลง (<span id="unaddedCount">0</span>)</h2>
-          <input id="adminSearch" placeholder="ค้นหาชื่อ/เซิร์ฟเวอร์/ทีม เพื่อกดเพิ่ม..." />
+          <h2>All Remaining Members (<span id="unaddedCount">0</span>)</h2>
+          <input id="adminSearch" placeholder="Search name / server / team to add..." />
         </div>
         <div id="unaddedList" class="list"></div>
       </div>
     </div>
   </div>
 
-  <!-- Modal สำหรับ Admin Login -->
+  <!-- Admin Login Modal -->
   <div id="loginModal" class="modal-bg hidden">
     <div class="modal">
-      <h2>เข้าสู่ระบบ Admin</h2>
-      <p class="muted" style="margin-top:0;">กรอกรหัสผ่าน Admin เพื่อดูสรุปและจัดการรายชื่อ</p>
-      <input id="adminCodeInput" type="password" placeholder="รหัสผ่าน Admin" style="width:100%; margin-bottom:10px;" />
+      <h2>Admin Sign In</h2>
+      <p class="muted" style="margin-top:0;">Enter the admin password to view summaries and manage members.</p>
+      <input id="adminCodeInput" type="password" placeholder="Admin password" style="width:100%; margin-bottom:10px;" />
       <div class="row">
-        <button id="submitLoginBtn" style="flex:1;">เข้าสู่ระบบ</button>
-        <button id="closeLoginBtn" class="secondary">ยกเลิก</button>
+        <button id="submitLoginBtn" style="flex:1;">Sign In</button>
+        <button id="closeLoginBtn" class="secondary">Cancel</button>
       </div>
       <div id="loginError" class="error hidden"></div>
     </div>
@@ -205,7 +205,7 @@
     let adminSummary = null;
 
     const $ = (id) => document.getElementById(id);
-    const fmt = (n) => Number(n || 0).toLocaleString("th-TH");
+    const fmt = (n) => Number(n || 0).toLocaleString("en-US");
 
     function escapeHtml(str) {
       return String(str)
@@ -229,14 +229,14 @@
       $("publicCount").textContent = publicAdded.length;
       const el = $("publicList");
       if (!filtered.length) {
-        el.innerHTML = '<div class="muted">ไม่พบรายชื่อที่เข้าแล้ว</div>';
+        el.innerHTML = '<div class="muted">No checked-in members found</div>';
         return;
       }
       el.innerHTML = filtered
         .map((m) => (
           '<div class="item">' +
             '<div>' + escapeHtml(m.name) + '</div>' +
-            '<span class="badge">เข้าแล้ว</span>' +
+            '<span class="badge">Checked In</span>' +
           '</div>'
         ))
         .join("");
@@ -278,7 +278,7 @@
               '<td>' + fmt(r.remainPoints) + '</td>' +
             '</tr>'
           )).join("")
-        : '<tr><td colspan="6" class="muted">ยังไม่มีข้อมูลเซิร์ฟเวอร์</td></tr>';
+        : '<tr><td colspan="6" class="muted">No server data available</td></tr>';
     }
 
     function renderAdminLists() {
@@ -292,20 +292,20 @@
       $("adminAddedCount").textContent = adminAdded.length;
       const addedEl = $("adminAddedList");
       if (!filteredAdded.length) {
-        addedEl.innerHTML = '<div class="muted">ยังไม่มีรายชื่อที่เข้าแล้ว</div>';
+        addedEl.innerHTML = '<div class="muted">No checked-in members yet</div>';
       } else {
         addedEl.innerHTML = filteredAdded.map((m, idx) => (
           '<div class="item">' +
             '<div>' +
               '<div><strong>' + escapeHtml(m.name) + '</strong></div>' +
-              '<div class="meta">เซิร์ฟเวอร์: ' + escapeHtml(m.server || "ไม่ระบุ") +
-                ' | แต้ม: ' + fmt(m.points) +
-                (m.sender ? ' | ทีม: ' + escapeHtml(m.sender) : '') +
+              '<div class="meta">Server: ' + escapeHtml(m.server || "Unspecified") +
+                ' | Points: ' + fmt(m.points) +
+                (m.sender ? ' | Team: ' + escapeHtml(m.sender) : '') +
               '</div>' +
             '</div>' +
             '<div class="row">' +
-              '<button class="edit" data-action="edit" data-idx="' + idx + '">แก้ไข</button>' +
-              '<button class="danger" data-action="delete" data-idx="' + idx + '">ลบ</button>' +
+              '<button class="edit" data-action="edit" data-idx="' + idx + '">Edit</button>' +
+              '<button class="danger" data-action="delete" data-idx="' + idx + '">Delete</button>' +
             '</div>' +
           '</div>'
         )).join("");
@@ -330,19 +330,19 @@
       $("unaddedCount").textContent = adminUnadded.length;
       const unaddedEl = $("unaddedList");
       if (!filteredUnadded.length) {
-        unaddedEl.innerHTML = '<div class="muted">ไม่พบรายชื่อที่ยังไม่ลง</div>';
+        unaddedEl.innerHTML = '<div class="muted">No remaining members found</div>';
       } else {
         const sliced = filteredUnadded.slice(0, 100);
         unaddedEl.innerHTML = sliced.map((m, idx) => (
           '<div class="item">' +
             '<div>' +
               '<div>' + escapeHtml(m.name) + '</div>' +
-              '<div class="meta">เซิร์ฟเวอร์: ' + escapeHtml(m.server || "ไม่ระบุ") +
-                ' | แต้ม: ' + fmt(m.points) +
-                (m.sender ? ' | ทีม: ' + escapeHtml(m.sender) : '') +
+              '<div class="meta">Server: ' + escapeHtml(m.server || "Unspecified") +
+                ' | Points: ' + fmt(m.points) +
+                (m.sender ? ' | Team: ' + escapeHtml(m.sender) : '') +
               '</div>' +
             '</div>' +
-            '<button class="add" data-idx="' + idx + '">เพิ่ม</button>' +
+            '<button class="add" data-idx="' + idx + '">Add</button>' +
           '</div>'
         )).join("");
 
@@ -354,27 +354,27 @@
     }
 
     async function addMember(name, server, points, sender) {
-    const res = await fetch("/api/admin/added", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-access-code": adminCode },
-      body: JSON.stringify({ name, server, points, sender }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      alert(data.error || "เพิ่มรายชื่อไม่สำเร็จ");
-      return;
-  }
-  await loadAdminView();
+      const res = await fetch("/api/admin/added", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-access-code": adminCode },
+        body: JSON.stringify({ name, server, points, sender }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || "Failed to add member");
+        return;
+      }
+      await loadAdminView();
     }
 
     async function editMember(m) {
-      const newName = prompt("แก้ไขชื่อ:", m.name);
+      const newName = prompt("Edit name:", m.name);
       if (newName === null || !newName.trim()) return;
-      const newServer = prompt("แก้ไขเซิร์ฟเวอร์:", m.server || "ไม่ระบุ");
+      const newServer = prompt("Edit server:", m.server || "Unspecified");
       if (newServer === null) return;
-      const newPoints = prompt("แก้ไขแต้ม:", String(m.points ?? 0));
+      const newPoints = prompt("Edit points:", String(m.points ?? 0));
       if (newPoints === null) return;
-      const newSender = prompt("แก้ไขทีม/ผู้ส่ง:", m.sender || "");
+      const newSender = prompt("Edit team / sender:", m.sender || "");
       if (newSender === null) return;
 
       await fetch("/api/admin/added", {
@@ -383,7 +383,7 @@
         body: JSON.stringify({
           oldName: m.name,
           newName: newName.trim(),
-          server: newServer.trim() || "ไม่ระบุ",
+          server: newServer.trim() || "Unspecified",
           points: Number(String(newPoints).replace(/,/g, "")) || 0,
           sender: newSender.trim(),
         }),
@@ -392,7 +392,7 @@
     }
 
     async function deleteMember(name) {
-      if (!confirm('ต้องการลบ "' + name + '" ออกจากรายชื่อที่เข้าแล้ว?')) return;
+      if (!confirm('Remove "' + name + '" from checked-in members?')) return;
       await fetch("/api/admin/added", {
         method: "DELETE",
         headers: { "Content-Type": "application/json", "x-access-code": adminCode },
@@ -407,8 +407,8 @@
       $("openLoginBtn").classList.toggle("hidden", isAdmin);
       $("logoutBtn").classList.toggle("hidden", !isAdmin);
       $("modeLabel").textContent = isAdmin
-        ? "โหมด Admin (ดูสรุป และเพิ่ม/แก้ไข/ลบได้ทั้งหมด)"
-        : "โหมดผู้ใช้ทั่วไป (ค้นหาเฉพาะรายชื่อที่เข้าแล้ว)";
+        ? "Admin mode (view summaries, add, edit, and delete)"
+        : "Public mode (search checked-in members only)";
     }
 
     function logoutAdmin() {
@@ -444,7 +444,7 @@
         body: JSON.stringify({ code }),
       });
       if (!res.ok) {
-        $("loginError").textContent = "รหัสผ่านไม่ถูกต้อง";
+        $("loginError").textContent = "Invalid password";
         $("loginError").classList.remove("hidden");
         return;
       }
@@ -458,7 +458,7 @@
     $("addCustomBtn").addEventListener("click", async () => {
       const name = $("customNameInput").value.trim();
       if (!name) return;
-      const server = $("customServerInput").value.trim() || "ไม่ระบุ";
+      const server = $("customServerInput").value.trim() || "Unspecified";
       const points = Number($("customPointsInput").value) || 0;
       const sender = $("customSenderInput").value.trim();
       await addMember(name, server, points, sender);
